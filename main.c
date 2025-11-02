@@ -7,18 +7,23 @@
 #define WINH 720
 #define TITLE "Ray"
 #define GRIDSIZE 15
-#define TILESIZE 30
+#define TILESIZE WINH/24
+#define MENU 0
+#define RUNNING 1
+#define GAMEOVER 2
 
-int gamerunning = 1;
-int menu = 0;
-int playerlost = 0;
+int gamestate = MENU;
 const Color gridcolor = BLUE;
 
 int snakelength = 5;
 
+Texture2D TitleSprite;
+Texture2D PlayButtonSpriteA;
+
+Font GameFont;
 
 char inputchecktemp;
-
+int score = 0;
 Rectangle MainGridRec = {
     (WINW - GRIDSIZE*TILESIZE)/2, 
     (WINH - GRIDSIZE*TILESIZE)/2, 
@@ -39,8 +44,20 @@ typedef struct snakebody{
 }snakebody;
 
 snakebody SNAKE[13] = {};
+snakebody BBSNAKE[13] = {};
 int headx = 0, heady = 0;
 
+void MakeBBSNAKE(){
+    for(int i = 0; i < 13; i++){
+        BBSNAKE[i] = SNAKE[i];
+    }
+}
+
+void resetSNAKE(){
+    for(int i = 0; i < 13; i++){
+        SNAKE[i] = BBSNAKE[i];
+    }   
+}
 void Hed() {
     SNAKE[0].x = headx;
     SNAKE[0].y = heady;
@@ -88,7 +105,7 @@ void DrawSnake(snakebody snakearr[]){
     }
 }
 
-void gamestate(){
+void SnakeOK(){
     int bodycollision = 0;
     for(int i = 1; i < snakelength; i++){
         if(CheckCollisionRecs(SNAKE[0].rect, SNAKE[i].rect)) bodycollision = 1;
@@ -96,43 +113,138 @@ void gamestate(){
     if(
         !CheckCollisionRecs(SNAKE[0].rect, MainGridRec) ||
         bodycollision){
-        gamerunning = 0;
-        playerlost = 1;
+        gamestate = GAMEOVER;
     }
 }
 
+void LoadAssets(){
+    TitleSprite = LoadTexture("./assets/sprites/UI/Title.png");
+    PlayButtonSpriteA = LoadTexture("./assets/sprites/UI/UI Big Play Button.png");
+
+    GameFont = LoadFont("./assets/fonts/sproutlandfont.ttf");
+}
+void UnloadAssets(){
+    UnloadTexture(TitleSprite);
+    UnloadTexture(PlayButtonSpriteA);
+
+    UnloadFont(GameFont);
+}
+
+
+void DrawMenu(){
+    int ScreenWidth = GetScreenWidth(), ScreenHeight = GetScreenHeight();
+    Rectangle PlayButtonRec = {ScreenWidth/3, ScreenHeight/1.75, ScreenWidth/3, ScreenHeight/5};
+    Rectangle TitleRec = {ScreenWidth/4, ScreenHeight/5, ScreenWidth/2, ScreenHeight/3};
+    Rectangle CreditsButtonRec = {ScreenHeight*1/10, ScreenHeight*8/10, ScreenWidth/5, ScreenHeight/10};
+    char CreditMessage[] = "Jasneeer";
+
+    Vector2 textSize = MeasureTextEx(GameFont, CreditMessage, 32, 0);
+    float textX = CreditsButtonRec.x + (CreditsButtonRec.width - textSize.x) / 2;
+    float textY = CreditsButtonRec.y + (CreditsButtonRec.height - textSize.y) / 2;
+
+    if(IsMouseButtonReleased(MOUSE_BUTTON_LEFT)){
+        Vector2 mousepos = GetMousePosition();
+        if(CheckCollisionPointRec(mousepos, PlayButtonRec)){
+            gamestate = RUNNING;
+        }
+    }
+
+    BeginDrawing();
+    ClearBackground(BLACK);
+    DrawTexturePro(PlayButtonSpriteA, (Rectangle){PlayButtonSpriteA.width, PlayButtonSpriteA.height/2, PlayButtonSpriteA.width/2, PlayButtonSpriteA.height/2}, PlayButtonRec, (Vector2){0,0}, 0, WHITE);
+    DrawTexturePro(TitleSprite, (Rectangle){0,0,TitleSprite.width, TitleSprite.height}, TitleRec, (Vector2){0,0}, 0, WHITE);
+    DrawRectangleRec(CreditsButtonRec, GRAY);
+    DrawTextEx(GameFont, CreditMessage, (Vector2){textX, textY}, 32, 0, RED);
+    EndDrawing();
+}
+
 void gameon(){
-    int score = 0;
     char stringscore[50];
-    sprintf(stringscore,"%s%d", "Score : ", score);
+    snprintf(stringscore, sizeof(stringscore), "Score : %d", score);
     snakemovent();
     BeginDrawing();
     ClearBackground(BLACK);
     DrawRectangleLinesEx(BorderRec, TILESIZE, RED);
     DrawRectangleRec(MainGridRec, gridcolor);
-    DrawText(stringscore, TILESIZE*2, TILESIZE*2, 40, WHITE);
+    DrawTextEx(GameFont, stringscore, (Vector2){TILESIZE*2, TILESIZE*2}, 24, 0, WHITE);
     DrawSnake(SNAKE);
     EndDrawing();
-    gamestate();
+    SnakeOK();
 }
 
 void gameover(){
+    int ScreenWidth = GetScreenWidth(), ScreenHeight = GetScreenHeight();
+    Rectangle RestartButtonRec = {ScreenWidth*3/7, ScreenHeight/1.75, ScreenWidth/7, ScreenHeight/12};
+    Rectangle MenuButtonRec = {ScreenWidth*3/7, ScreenHeight/1.5, ScreenWidth/7, ScreenHeight/12};
+
+    Vector2 RestarttextSize = MeasureTextEx(GameFont, "Restart", 28, 0);
+    Vector2 RestarttextCoords = {
+    RestartButtonRec.x + (RestartButtonRec.width - RestarttextSize.x) / 2,
+    RestartButtonRec.y + (RestartButtonRec.height - RestarttextSize.y) / 2
+    };
+
+    Vector2 MenutextSize = MeasureTextEx(GameFont, "Menu", 32, 0);
+    Vector2 MenutextCoords = {
+    MenuButtonRec.x + (MenuButtonRec.width - MenutextSize.x) / 2,
+    MenuButtonRec.y + (MenuButtonRec.height - MenutextSize.y) / 2
+    };
+
+    char stringscore[50];
+    snprintf(stringscore, sizeof(stringscore), " Final Score : %d", score);
+    Vector2 ScoretextSize = MeasureTextEx(GameFont, stringscore, 32, 0);
+    Vector2 FScoretectSizeCoords = {
+        (GetScreenWidth() - ScoretextSize.x) / 2,
+        (GetScreenHeight() - ScoretextSize.y) / 2
+    };
+
+    
     BeginDrawing();
+    if(IsMouseButtonReleased(MOUSE_BUTTON_LEFT)){
+        Vector2 mousepos = GetMousePosition();
+        if(CheckCollisionPointRec(mousepos, MenuButtonRec)){
+            headx = 0;
+            heady = 0;
+            resetSNAKE();
+            gamestate = MENU;
+        }
+        if(CheckCollisionPointRec(mousepos, RestartButtonRec)){
+            headx = 0;
+            heady = 0;
+            resetSNAKE();
+            gamestate = RUNNING;
+        }       
+    }
+
     ClearBackground(GRAY);
-    DrawText("Ded", WINW/2 - 50, WINH/2 - 25, 25, WHITE);
+    DrawTextEx(GameFont, stringscore, FScoretectSizeCoords, 32, 0, RED);
+    DrawRectangleRec(RestartButtonRec, GREEN);
+    DrawTextEx(GameFont, "Restart", RestarttextCoords, 28, 0, WHITE);
+    DrawRectangleRec(MenuButtonRec, GREEN);
+    DrawTextEx(GameFont, "Menu", MenutextCoords, 32, 0, WHITE);
     EndDrawing();
 }
 int main(){
     InitWindow(WINW, WINH, TITLE);
     Hed();
+    MakeBBSNAKE();
+    LoadAssets();
     while(!WindowShouldClose())
     {
-        if(gamerunning) gameon();
-        else if(menu);
-        else if (playerlost) gameover();
+        switch (gamestate)
+        {
+        case 0:
+            DrawMenu();
+            break;
+        case 1:
+            gameon();
+            break;
+        case 2:
+            gameover();
+            break;
+        }
     }
+    UnloadAssets();
     CloseWindow();
-
 
     return 0;
 }   

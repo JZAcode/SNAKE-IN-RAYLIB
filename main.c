@@ -22,7 +22,7 @@ Texture2D PlayButtonSpriteA;
 
 Font GameFont;
 
-char inputchecktemp;
+int inputchecktemp;
 int score = 0;
 Rectangle MainGridRec = {
     (WINW - GRIDSIZE*TILESIZE)/2, 
@@ -68,7 +68,7 @@ void Hed() {
 }
 
 void snakemovent(){
-    char userinput = GetCharPressed();
+    int userinput = GetCharPressed();
     if(userinput != 0){
         if(
             (userinput=='w' && inputchecktemp=='s') ||
@@ -76,9 +76,6 @@ void snakemovent(){
             (userinput=='d' && inputchecktemp=='a') ||
             (userinput=='a' && inputchecktemp=='d')
         ) return;
-        for(int i = snakelength-1; i > 0; i--){
-            SNAKE[i] = SNAKE[i-1];
-        }
         //some input here is this even right?
         switch(userinput){
         case('w'):
@@ -93,6 +90,11 @@ void snakemovent(){
         case('d'):
             headx += 1;
             break;
+        default:
+            return;
+        }
+        for(int i = snakelength-1; i > 0; i--){
+            SNAKE[i] = SNAKE[i-1];
         }
         Hed();
         inputchecktemp = userinput;
